@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Quiz</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Quiz</h1><p>QCM, Vrai/Faux et calculs. Chaque réponse est expliquée. Tes scores alimentent la maîtrise C5-C9.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div id="setup">
+      <div class="card">
+        <b>1. Choisis une compétence</b>
+        <div class="row" style="margin:12px 0">
+          <span class="pill on" data-c="ALL" onclick="pick('ALL')">Toutes (mix)</span>
+          <span class="pill" data-c="C5" onclick="pick('C5')">C5</span>
+          <span class="pill" data-c="C6" onclick="pick('C6')">C6</span>
+          <span class="pill" data-c="C7" onclick="pick('C7')">C7</span>
+          <span class="pill" data-c="C8" onclick="pick('C8')">C8</span>
+          <span class="pill" data-c="C9" onclick="pick('C9')">C9</span>
+          <span class="pill" data-c="WEAK" onclick="pick('WEAK')">🎯 Mes points faibles</span>
+        </div>
+        <b>2. Nombre de questions</b>
+        <div class="row" style="margin:12px 0">
+          <span class="pill on" data-n="5" onclick="pickN(5)">5</span>
+          <span class="pill" data-n="10" onclick="pickN(10)">10</span>
+          <span class="pill" data-n="0" onclick="pickN(0)">Toutes</span>
+        </div>
+        <button class="btn pri" onclick="startQuiz()">🚀 Démarrer le quiz</button>
+        <p class="small muted" id="avail" style="margin-top:10px"></p>
+      </div>
+    </div>
+    <div id="quizView" class="hidden"></div>
+    <div id="resultView" class="hidden"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+let selComp='ALL',selN=5,pool=[],idx=0,answered=false,score=0;
+const params=new URLSearchParams(location.search);
+if(params.get('comp')){selComp=params.get('comp');}
+function pick(c){selComp=c;document.querySelectorAll('[data-c]').forEach(p=>p.classList.toggle('on',p.dataset.c===c));updateAvail();}
+function pickN(n){selN=n;document.querySelectorAll('[data-n]').forEach(p=>p.classList.toggle('on',+p.dataset.n===n));}
+function buildPool(){
+  let q=QUESTIONS.slice();
+  if(selComp==='WEAK'){const weak=["C5","C6","C7","C8","C9"].sort((a,b)=>S.mastery[a]-S.mastery[b]).slice(0,2);q=q.filter(x=>weak.includes(x.comp));}
+  else if(selComp!=='ALL'){q=q.filter(x=>x.comp===selComp);}
+  return q;
+}
+function updateAvail(){document.getElementById('avail').textContent=buildPool().length+" questions disponibles dans cette sélection.";}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function startQuiz(){
+  pool=shuffle(buildPool());if(selN>0)pool=pool.slice(0,selN);
+  if(!pool.length){alert('Aucune question dans cette sélection.');return;}
+  idx=0;score=0;document.getElementById('setup').classList.add('hidden');document.getElementById('resultView').classList.add('hidden');
+  document.getElementById('quizView').classList.remove('hidden');renderQ();
+}
+function renderQ(){
+  const q=pool[idx];answered=false;
+  let optsHtml='';
+  if(q.type==='num'){
+    optsHtml=`<input id="numIn" type="number" placeholder="Ta réponse (nombre)" style="max-width:260px" onkeydown="if(event.key==='Enter')checkAnswer()"><button class="btn pri" style="margin-left:8px" onclick="checkAnswer()">Valider</button>`;
+  }else{
+    optsHtml=q.opts.map((o,i)=>`<button class="q-opt" id="opt${i}" onclick="checkAnswer(${i})">${o}</button>`).join('');
+  }
+  document.getElementById('quizView').innerHTML=`
+    <div class="card">
+      <div class="row" style="margin-bottom:6px"><span class="tag t-${q.comp.toLowerCase()}">${q.comp}</span><span class="badge">${q.type==='num'?'Calcul':q.type==='vf'?'Vrai/Faux':'QCM'}</span><div class="sp"></div><span class="small muted">Question ${idx+1}/${pool.length}</span></div>
+      <div class="progress-dots" style="margin-bottom:14px">${pool.map((x,i)=>`<span class="dot ${i<idx?'done':i===idx?'cur':''}"></span>`).join('')}</div>
+      <h2 style="font-size:18px;margin-bottom:14px">${q.q}</h2>
+      <div id="opts">${optsHtml}</div>
+      <div id="explainBox"></div>
+      <div class="row" id="nextRow" style="margin-top:14px;display:none">
+        <a class="small" href="cours.html#${q.notion}">📖 Revoir la notion</a><div class="sp"></div>
+        <button class="btn pri" onclick="nextQ()">${idx+1<pool.length?'Question suivante →':'Voir mon résultat'}</button>
+      </div>
+    </div>`;
+}
+function checkAnswer(i){
+  if(answered)return;answered=true;
+  const q=pool[idx];let ok=false;
+  if(q.type==='num'){
+    const val=parseFloat(document.getElementById('numIn').value.replace(',','.'));
+    ok=!isNaN(val)&&Math.abs(val-q.answer)<=(q.tol||0);
+    document.getElementById('numIn').style.borderColor=ok?'var(--green)':'var(--red)';
+    document.getElementById('numIn').disabled=true;
+  }else{
+    ok=(i===q.answer);
+    document.querySelectorAll('.q-opt').forEach((b,bi)=>{b.disabled=true;if(bi===q.answer)b.classList.add('good');if(bi===i&&!ok)b.classList.add('bad');});
+  }
+  if(ok)score++;
+  recordAnswer(q.comp,ok,q.notion);
+  addXP(ok?10:2);
+  document.getElementById('explainBox').innerHTML=`<div class="explain"><b>${ok?'✅ Correct !':'❌ Pas tout à fait.'}</b> ${q.type==='num'?'Réponse : '+fmt(q.answer,Number.isInteger(q.answer)?0:1)+'. ':''}${q.explain}</div>`;
+  document.getElementById('nextRow').style.display='flex';
+}
+function nextQ(){idx++;if(idx<pool.length)renderQ();else showResult();}
+function showResult(){
+  document.getElementById('quizView').classList.add('hidden');
+  const v=document.getElementById('resultView');v.classList.remove('hidden');
+  const pctg=Math.round(100*score/pool.length);
+  const msg=pctg>=80?"Excellent ! 🎉":pctg>=50?"Bien, continue 💪":"À retravailler, courage 📚";
+  v.innerHTML=`<div class="card center">
+    <div class="bigscore" style="color:${pctg>=50?'var(--green)':'var(--red)'}">${score}/${pool.length}</div>
+    <p style="font-size:18px;font-weight:700;margin:6px 0">${msg}</p>
+    <p class="muted">${pctg}% de bonnes réponses · +${score*10+(pool.length-score)*2} XP gagnés</p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="btn pri" onclick="location.reload()">↺ Nouveau quiz</button>
+      <a class="btn" href="cours.html">📖 Revoir le cours</a>
+      <a class="btn" href="examen.html">🎓 Mode certification</a>
+    </div></div>`;
+}
+initShell('quiz');
+if(selComp!=='ALL'){pick(selComp);}
+updateAvail();
+</script>
+</body>
+</html>

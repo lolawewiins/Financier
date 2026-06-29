@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Tableau de bord</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Tableau de bord</h1><p>Piloter la stratégie financière — progression vers la certification du Bloc 2</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div class="hero">
+      <h1 id="greet">Bienvenue 👋</h1>
+      <p>FinPilot transforme tes cours (YNOV M2 Startup) en professeur particulier de finance. Tout est organisé par <b>compétence C5 → C9</b> : chaque activité te rapproche de la validation du bloc « Piloter la stratégie financière ».</p>
+      <div class="row" style="margin-top:14px">
+        <a class="btn pri" href="cours.html">📖 Reprendre le cours</a>
+        <a class="btn" href="quiz.html">✅ Lancer un quiz</a>
+        <a class="btn" href="examen.html">🎓 Mode certification</a>
+      </div>
+    </div>
+
+    <div class="grid g4" id="kpis"></div>
+
+    <h2 class="sec">🎯 Maîtrise par compétence</h2>
+    <div class="card" id="mastery"></div>
+
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <h2 class="sec" style="margin-top:0">⚠️ À retravailler en priorité</h2>
+        <div id="errors"></div>
+      </div>
+      <div class="card">
+        <h2 class="sec" style="margin-top:0">🏅 Badges & examens</h2>
+        <div id="badges"></div>
+        <div id="examhist" style="margin-top:14px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="row"><b>Données & progression</b><div class="sp"></div>
+      <button class="btn ghost" onclick="if(confirm('Réinitialiser toute la progression ?')){resetAll();}">↺ Réinitialiser</button></div>
+      <p class="small muted" style="margin-top:8px">Ta progression est enregistrée localement dans ce navigateur. Rien n'est envoyé en ligne.</p>
+    </div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+function renderDash(){
+  const h=new Date().getHours();
+  document.getElementById('greet').textContent=(h<18?"Bonjour":"Bonsoir")+" — niveau « "+levelTitle()+" » 👋";
+  const seen=Object.keys(S.seen).length, totQ=Object.values(S.attempts).reduce((a,b)=>a+b,0);
+  const avg=Math.round(["C5","C6","C7","C8","C9"].reduce((a,c)=>a+S.mastery[c],0)/5);
+  document.getElementById('kpis').innerHTML=[
+    {v:S.xp+" XP",l:"Niveau "+level()+" · "+levelTitle(),c:"var(--gold)"},
+    {v:avg+" %",l:"Maîtrise moyenne (C5-C9)",c:"var(--green)"},
+    {v:seen+" / "+NOTIONS.length,l:"Notions étudiées",c:"var(--acc2)"},
+    {v:(S.streak||0)+" 🔥",l:"Jours d'affilée",c:"var(--purple)"},
+  ].map(k=>`<div class="kpi"><div class="v" style="color:${k.c}">${k.v}</div><div class="l">${k.l}</div></div>`).join('');
+
+  document.getElementById('mastery').innerHTML=["C5","C6","C7","C8","C9"].map(c=>{
+    const m=S.mastery[c],at=S.attempts[c]||0;
+    return `<div style="margin-bottom:14px"><div class="row" style="margin-bottom:5px"><span class="tag t-${c.toLowerCase()}">${c}</span> <b>${compName(c)}</b><div class="sp"></div><span class="small muted">${at} question${at>1?'s':''}</span> <b style="color:${compColor(c)}">${m}%</b></div><div class="bar"><i style="width:${m}%;background:${compColor(c)}"></i></div></div>`;
+  }).join('');
+
+  // erreurs fréquentes
+  const errs=Object.entries(S.errors||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  document.getElementById('errors').innerHTML=errs.length?errs.map(([nid,n])=>{
+    const no=NOTION_BY_ID[nid];if(!no)return '';
+    return `<a class="navbtn" href="cours.html#${nid}" style="border:1px solid var(--line);margin-bottom:6px"><span class="ic">${no.icon}</span><span>${no.title}</span><div class="sp"></div><span class="badge" style="border-color:var(--red);color:var(--red)">${n} erreur${n>1?'s':''}</span></a>`;
+  }).join(''):`<p class="small muted">Aucune erreur enregistrée pour l'instant. Lance un quiz pour identifier tes points faibles.</p>`;
+
+  // badges
+  document.getElementById('badges').innerHTML=`<div class="grid g4" style="gap:8px">`+BADGES.map(b=>{
+    const on=S.badges.includes(b.id);
+    return `<div class="kpi center" style="padding:10px;opacity:${on?1:.35}" title="${b.d}"><div style="font-size:24px">${b.ic}</div><div class="small" style="margin-top:3px;font-weight:700">${b.n}</div></div>`;
+  }).join('')+`</div>`;
+
+  const ex=(S.examScores||[]);
+  document.getElementById('examhist').innerHTML=ex.length?`<b class="small">Historique examens</b>`+ex.slice(-3).reverse().map(e=>`<div class="row small" style="margin-top:6px"><span>${new Date(e.date).toLocaleDateString('fr-FR')}</span><div class="sp"></div><b style="color:${e.note>=12?'var(--green)':'var(--red)'}">${e.note}/20</b></div>`).join(''):`<p class="small muted">Pas encore d'examen blanc passé.</p>`;
+}
+initShell('dashboard');renderDash();
+</script>
+</body>
+</html>

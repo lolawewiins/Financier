@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Carte des compétences</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Carte des compétences</h1><p>Le parcours est organisé par compétence. Chaque méthode est une « compétence » à débloquer ; les flèches montrent les dépendances.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div id="map"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+function render(){
+  let html='';
+  ["C5","C6","C7","C8","C9"].forEach(c=>{
+    const ns=NOTIONS.filter(n=>n.comp===c);
+    const m=S.mastery[c];
+    html+=`<div class="card" style="margin-bottom:18px;border-left:4px solid ${compColor(c)}">
+      <div class="row"><span class="tag t-${c.toLowerCase()}" style="font-size:13px;padding:4px 10px">${c}</span><b style="font-size:17px">${COMPETENCES[c].nom}</b><div class="sp"></div><span class="badge">Maîtrise ${m}%</span></div>
+      <p class="small muted" style="margin:6px 0 14px">${COMPETENCES[c].court}</p>
+      <div class="grid g3">${ns.map(n=>{
+        const seen=S.seen[n.id];
+        const deps=(n.deps||[]).map(d=>NOTION_BY_ID[d]).filter(Boolean);
+        return `<a class="skill-map-node" href="cours.html#${n.id}">
+          <div class="row"><div style="font-size:20px">${n.icon}</div><div class="sp"></div>${seen?'<span style="color:var(--green)">✓</span>':'<span class="muted">○</span>'}</div>
+          <b class="small" style="display:block;margin:6px 0 3px">${n.title}</b>
+          ${deps.length?`<div class="dep">↳ requiert : ${deps.map(d=>d.title).join(', ')}</div>`:'<div class="dep muted">Notion fondamentale</div>'}
+        </a>`;
+      }).join('')}</div>
+    </div>`;
+  });
+  // exemples de graphe de dépendances clés
+  html+=`<div class="card"><h2 class="sec" style="margin-top:0">🔗 Quelques chaînes de dépendances clés</h2>
+    <div class="content-box">
+    <p><b>DCF</b> ← Free Cash Flows · <b>CMPC/WACC</b> · Valeur terminale</p>
+    <p><b>EVA (création de valeur)</b> ← <b>ROCE</b> (NOPAT / Capitaux engagés) vs <b>CMPC</b></p>
+    <p><b>Goodwill</b> ← Actif Net Réévalué · actifs incorporels · surrentabilité (EVA)</p>
+    <p><b>Multiples</b> ← EBITDA · EBIT · Résultat Net · CA · ARR</p>
+    <p><b>Trésorerie</b> ← Fonds de Roulement − BFR</p>
+    <p><b>Effet de levier</b> ← Rentabilité économique (ROCE) vs coût de la dette</p>
+    </div></div>`;
+  document.getElementById('map').innerHTML=html;
+}
+initShell('carte');render();
+</script>
+</body>
+</html>

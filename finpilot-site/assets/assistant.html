@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Assistant cours</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Assistant cours</h1><p>Pose une question : l'assistant cherche la réponse dans tes supports et cite toujours le passage du cours.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div class="card">
+      <div class="row"><input id="q" placeholder="Ex : Comment calcule-t-on le BFR ? Quand utiliser un LBO ? C'est quoi le WACC ?" onkeydown="if(event.key==='Enter')ask()"><button class="btn pri" onclick="ask()">Demander</button></div>
+      <div class="row" style="margin-top:10px" id="suggest"></div>
+    </div>
+    <div id="answer" style="margin-top:16px"></div>
+    <div class="callout warn" style="margin-top:16px"><b>ℹ️ Fonctionnement :</b> cet assistant fonctionne <b>hors ligne</b> par recherche dans le contenu indexé de tes cours (pas d'IA en ligne ni d'invention). Les réponses citent le support d'origine. Les <b>compléments pédagogiques</b> ajoutés au cours sont signalés par l'étiquette <span class="badge">complément</span>.</div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+const STOP=new Set("le la les un une des de du au aux et ou à a c'est est quoi comment quand pourquoi quel quelle que qui pour dans sur avec sans on se ce cette mon ma mes calcule calculer utilise utiliser".split(" "));
+function tokenize(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!STOP.has(w));}
+function strip(html){return html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();}
+function score(n,toks){
+  const hay=(n.title+' '+n.short+' '+strip(n.levels[2]||'')+' '+strip(n.levels[3]||'')+' '+(n.meta.why||'')+' '+(n.meta.when||'')+' '+(n.meta.formula||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  let s=0;toks.forEach(t=>{const titleHit=n.title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(t);if(titleHit)s+=5;const c=(hay.match(new RegExp(t,'g'))||[]).length;s+=c;});
+  return s;
+}
+const SUGGEST=["Comment calcule-t-on le BFR ?","Quand utiliser un LBO ?","C'est quoi le WACC ?","Pourquoi une startup se finance en equity ?","Comment crée-t-on de la valeur (EVA) ?","Quelle méthode pour valoriser une startup ?"];
+function renderSuggest(){document.getElementById('suggest').innerHTML=SUGGEST.map(s=>`<span class="pill" onclick="document.getElementById('q').value='${s.replace(/'/g,"\\'")}';ask()">${s}</span>`).join('');}
+
+function ask(){
+  const q=document.getElementById('q').value.trim();if(!q)return;
+  const toks=tokenize(q);
+  const ranked=NOTIONS.map(n=>({n,s:score(n,toks)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3);
+  const out=document.getElementById('answer');
+  if(!ranked.length){out.innerHTML=`<div class="card"><b>Aucun passage trouvé dans tes cours pour « ${q} ».</b><p class="small muted" style="margin-top:6px">Reformule avec un terme du cours (BFR, EBITDA, DCF, WACC, LBO, goodwill, burn rate…).</p></div>`;return;}
+  const best=ranked[0].n,m=best.meta;
+  out.innerHTML=`<div class="card">
+    <div class="row"><span class="tag t-${best.comp.toLowerCase()}">${best.comp}</span><b style="font-size:17px">${best.icon} ${best.title}</b></div>
+    <div class="content-box" style="margin-top:10px">${best.levels[2]}</div>
+    ${m.formula?`<div class="formula">📐 ${m.formula}</div>`:''}
+    ${m.why?`<div class="explain"><b>Pourquoi :</b> ${m.why}</div>`:''}
+    ${m.source?`<div class="callout tip" style="margin-top:10px"><b>📎 Passage du cours :</b> ${m.source}</div>`:`<div class="callout"><span class="badge">complément</span> Précision pédagogique non issue directement d'un passage spécifique du support.</div>`}
+    <div class="row" style="margin-top:12px"><a class="btn" href="cours.html#${best.id}">📖 Lire les 4 niveaux</a><a class="btn ghost" href="quiz.html?comp=${best.comp}">✅ Me tester</a></div>
+  </div>
+  ${ranked.length>1?`<div class="card" style="margin-top:14px"><b class="small">Voir aussi :</b><div class="row" style="margin-top:8px">${ranked.slice(1).map(x=>`<a class="btn ghost" href="cours.html#${x.n.id}">${x.n.icon} ${x.n.title}</a>`).join('')}</div></div>`:''}`;
+  addXP(3);
+}
+initShell('assistant');renderSuggest();
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Révision</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Révision</h1><p>Flashcards, mémo des formules et tableaux comparatifs — générés automatiquement depuis le cours.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <span class="pill on" data-t="cards" onclick="rtab('cards')">🃏 Flashcards</span>
+      <span class="pill" data-t="formules" onclick="rtab('formules')">📐 Mémo formules</span>
+      <span class="pill" data-t="tables" onclick="rtab('tables')">📊 Tableaux comparatifs</span>
+    </div>
+    <div id="cards"></div>
+    <div id="formules" class="hidden"></div>
+    <div id="tables" class="hidden"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+function rtab(t){document.querySelectorAll('[data-t]').forEach(p=>p.classList.toggle('on',p.dataset.t===t));['cards','formules','tables'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==t));}
+
+function renderCards(){
+  document.getElementById('cards').innerHTML=`<p class="small muted" style="margin-bottom:12px">Clique sur une carte pour révéler la réponse. ${NOTIONS.length} flashcards.</p><div class="grid g3">`+
+    NOTIONS.map(n=>{
+      const m=n.meta;
+      const back=`${m.formula?'<b>📐 '+m.formula+'</b><br><br>':''}${m.why||n.short}${m.errors&&m.errors.length?'<br><br><b>⚠️ Piège :</b> '+m.errors[0]:''}`;
+      return `<div class="flip" onclick="this.classList.toggle('on')"><div class="flip-in">
+        <div class="flip-f"><div><span class="tag t-${n.comp.toLowerCase()}">${n.comp}</span><div style="font-size:26px;margin:8px 0">${n.icon}</div><b>${n.title}</b></div></div>
+        <div class="flip-b"><div style="text-align:left">${back}</div></div>
+      </div></div>`;
+    }).join('')+`</div>`;
+}
+function renderFormules(){
+  const groups={};NOTIONS.forEach(n=>{if(n.meta.formula)(groups[n.comp]=groups[n.comp]||[]).push(n);});
+  let h='';["C5","C6","C7","C8","C9"].forEach(c=>{if(!groups[c])return;
+    h+=`<h2 class="sec"><span class="tag t-${c.toLowerCase()}">${c}</span> ${COMPETENCES[c].nom}</h2><div class="card">`+
+      groups[c].map(n=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b class="small">${n.icon} ${n.title}</b><div class="formula" style="margin-top:6px">${n.meta.formula}</div></div>`).join('')+`</div>`;
+  });
+  document.getElementById('formules').innerHTML=h;
+}
+function renderTables(){
+  document.getElementById('tables').innerHTML=`
+  <div class="card"><h2 class="sec" style="margin-top:0">💶 Financement : dette vs equity</h2>
+    <table class="cmp"><tr><th>Critère</th><th>Dette</th><th>Equity (capitaux propres)</th></tr>
+    <tr><td>Remboursement</td><td>Obligatoire (capital + intérêts)</td><td>Aucun</td></tr>
+    <tr><td>Contrôle</td><td>Préservé</td><td>Dilution</td></tr>
+    <tr><td>Adapté si…</td><td>Rentable, cash-flows stables, garanties</td><td>Risqué, en perte/burn, fort potentiel</td></tr>
+    <tr><td>Effet</td><td>Levier (positif ou massue)</td><td>Pas de pression de remboursement</td></tr>
+    <tr><td>Startup early-stage</td><td>❌ Inadaptée</td><td>✅ Equity first</td></tr></table></div>
+
+  <div class="card" style="margin-top:16px"><h2 class="sec" style="margin-top:0">💎 Méthodes de valorisation</h2>
+    <table class="cmp"><tr><th>Méthode</th><th>Logique</th><th>Pertinente pour</th><th>Limite</th></tr>
+    <tr><td>Patrimoniale (ANR)</td><td>Actifs réévalués − dettes</td><td>Holding, immobilier, industrie lourde</td><td>Ignore la rentabilité future</td></tr>
+    <tr><td>Multiples / comparables</td><td>Multiple × EBITDA/EBIT/ARR</td><td>M&A, quand comparables existent</td><td>Dépend des comparables & du cycle</td></tr>
+    <tr><td>DCF</td><td>Σ FCF actualisés au CMPC + VT</td><td>Cash-flows prévisibles</td><td>Hypersensible aux hypothèses</td></tr>
+    <tr><td>Goodwill</td><td>Valeur de rendement − ANR</td><td>Forte valeur immatérielle</td><td>Subjectif (superprofit)</td></tr></table></div>
+
+  <div class="card" style="margin-top:16px"><h2 class="sec" style="margin-top:0">🔄 Capital-investissement par stade</h2>
+    <table class="cmp"><tr><th>Stade</th><th>Type</th><th>Acteurs</th><th>Risque</th></tr>
+    <tr><td>Idée / amorçage</td><td>Capital-amorçage</td><td>Business Angels, Bpifrance</td><td>~80% d'échec</td></tr>
+    <tr><td>Démarrage</td><td>Capital-création</td><td>Fonds publics/privés</td><td>30-50%</td></tr>
+    <tr><td>Croissance</td><td>Capital-développement</td><td>Fonds VC (29,8%)</td><td>Modéré</td></tr>
+    <tr><td>Transmission</td><td>LBO (capital-transmission)</td><td>Fonds PE + dette (59%)</td><td>Effet de massue possible</td></tr>
+    <tr><td>Difficulté</td><td>Capital-retournement</td><td>Fonds spécialisés</td><td>Élevé</td></tr></table></div>
+
+  <div class="card" style="margin-top:16px"><h2 class="sec" style="margin-top:0">🛡️ Ratios de risque (vision banque)</h2>
+    <table class="cmp"><tr><th>Ratio</th><th>Formule</th><th>Seuil visé</th></tr>
+    <tr><td>Endettement total</td><td>(Dettes LT+CT) / Fonds propres</td><td>&lt; 1</td></tr>
+    <tr><td>Couverture frais financiers</td><td>EBE / Frais financiers</td><td>&gt; 5</td></tr>
+    <tr><td>Capacité de remboursement</td><td>Dettes LT / EBE</td><td>&lt; 3</td></tr>
+    <tr><td>Couverture du BFE</td><td>Dettes CT / BFE</td><td>&gt; 3</td></tr></table></div>`;
+}
+initShell('revision');renderCards();renderFormules();renderTables();
+</script>
+</body>
+</html>

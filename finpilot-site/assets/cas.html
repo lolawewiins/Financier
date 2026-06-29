@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Études de cas</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Études de cas</h1><p>Des situations réelles à analyser, comme à l'épreuve. Chaque décision est expliquée et notée par compétence.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div id="listView"><div class="grid g2" id="caseGrid"></div></div>
+    <div id="caseView" class="hidden"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+function renderList(){
+  document.getElementById('caseGrid').innerHTML=CASES.map(c=>{
+    const done=S.casDone[c.id];
+    const comps=[...new Set(c.steps.map(s=>s.comp))];
+    return `<div class="card notion-card" onclick="openCase('${c.id}')">
+      <div class="row"><div style="font-size:30px">${c.emoji}</div><div class="sp"></div>${done?`<span class="badge" style="border-color:var(--green);color:var(--green)">✓ ${done}/${c.steps.length}</span>`:''}</div>
+      <b style="display:block;margin:8px 0 2px;font-size:16px">${c.titre}</b>
+      <span class="small muted">${c.secteur}</span>
+      <p class="small" style="margin-top:8px">${c.contexte.slice(0,120)}…</p>
+      <div class="row" style="margin-top:8px">${comps.map(x=>`<span class="tag t-${x.toLowerCase()}">${x}</span>`).join(' ')}</div>
+    </div>`;
+  }).join('');
+}
+let cur=null,step=0,sc=0,stepAnswered=false;
+function openCase(id){cur=CASE_BY_ID[id];step=0;sc=0;document.getElementById('listView').classList.add('hidden');document.getElementById('caseView').classList.remove('hidden');renderCase();window.scrollTo(0,0);}
+function backList(){document.getElementById('caseView').classList.add('hidden');document.getElementById('listView').classList.remove('hidden');renderList();}
+function renderCase(){
+  const c=cur,s=c.steps[step];stepAnswered=false;
+  document.getElementById('caseView').innerHTML=`
+    <button class="btn ghost" onclick="backList()">← Tous les cas</button>
+    <div class="card" style="margin-top:14px">
+      <div class="row"><div style="font-size:30px">${c.emoji}</div><div><b style="font-size:18px">${c.titre}</b><div class="small muted">${c.secteur}</div></div></div>
+      <div class="callout tip" style="margin-top:12px"><b>📋 Contexte :</b> ${c.contexte}</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="margin-bottom:8px"><span class="tag t-${s.comp.toLowerCase()}">${s.comp} · ${compName(s.comp)}</span><div class="sp"></div><span class="small muted">Étape ${step+1}/${c.steps.length}</span></div>
+      <div class="progress-dots" style="margin-bottom:14px">${c.steps.map((x,i)=>`<span class="dot ${i<step?'done':i===step?'cur':''}"></span>`).join('')}</div>
+      <h2 style="font-size:17px;margin-bottom:12px">${s.q}</h2>
+      <div id="opts">${s.opts.map((o,i)=>`<button class="q-opt" onclick="answer(${i})">${o}</button>`).join('')}</div>
+      <div id="exp"></div>
+      <div class="row" id="nextRow" style="display:none;margin-top:14px"><div class="sp"></div><button class="btn pri" onclick="next()">${step+1<c.steps.length?'Étape suivante →':'Terminer le cas'}</button></div>
+    </div>`;
+}
+function answer(i){
+  if(stepAnswered)return;stepAnswered=true;
+  const s=cur.steps[step];const ok=(i===s.answer);
+  document.querySelectorAll('.q-opt').forEach((b,bi)=>{b.disabled=true;if(bi===s.answer)b.classList.add('good');if(bi===i&&!ok)b.classList.add('bad');});
+  if(ok)sc++;
+  recordAnswer(s.comp,ok,null);addXP(ok?12:3);
+  document.getElementById('exp').innerHTML=`<div class="explain"><b>${ok?'✅ Bonne analyse !':'❌ Pas le meilleur choix.'}</b> ${s.explain}</div>`;
+  document.getElementById('nextRow').style.display='flex';
+}
+function next(){
+  step++;
+  if(step<cur.steps.length){renderCase();}
+  else{
+    S.casDone[cur.id]=sc;save();checkBadges();
+    document.getElementById('caseView').innerHTML=`<div class="card center">
+      <div style="font-size:40px">${cur.emoji}</div>
+      <div class="bigscore" style="color:${sc>=cur.steps.length/2?'var(--green)':'var(--red)'}">${sc}/${cur.steps.length}</div>
+      <p style="font-size:18px;font-weight:700">Cas « ${cur.titre} » terminé</p>
+      <p class="muted">Tu as raisonné comme un analyste sur ${[...new Set(cur.steps.map(s=>s.comp))].join(', ')}.</p>
+      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" onclick="backList()">Autres cas</button><a class="btn" href="examen.html">🎓 Mode certification</a></div>
+    </div>`;
+    window.scrollTo(0,0);
+  }
+}
+initShell('cas');renderList();
+</script>
+</body>
+</html>

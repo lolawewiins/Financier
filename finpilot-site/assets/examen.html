@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Mode certification</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Mode certification</h1><p>Examen blanc chronométré reproduisant l'esprit de l'épreuve — notation par compétence C5 à C9.</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+
+    <div id="introView">
+      <div class="card">
+        <h2 class="sec" style="margin-top:0">🎓 Examen blanc — Bloc 2</h2>
+        <p>20 questions couvrant les 5 compétences. <b>Chronomètre : 20 minutes.</b> Correction détaillée à la fin, note <b>/20</b> et notation par compétence avec recommandations personnalisées.</p>
+        <div class="callout tip" style="margin-top:12px"><b>Épreuves officielles visées :</b> E2 — Étude de cas (C5 à C7) · E3 — Étude de cas (C8 et C9). Seuil de réussite paramétré : <b>12/20</b>.</div>
+        <table class="cmp" style="margin-top:14px">
+          <tr><th>Compétence</th><th>Attendu</th></tr>
+          <tr><td><span class="tag t-c5">C5</span></td><td>Évaluer les besoins financiers et leur répartition</td></tr>
+          <tr><td><span class="tag t-c6">C6</span></td><td>Choisir et argumenter un mode de financement</td></tr>
+          <tr><td><span class="tag t-c7">C7</span></td><td>Organiser la gestion : tableaux de bord, marges, coûts</td></tr>
+          <tr><td><span class="tag t-c8">C8</span></td><td>Contrôler la performance, écarts, actions correctives</td></tr>
+          <tr><td><span class="tag t-c9">C9</span></td><td>Analyser les états financiers et valoriser l'entreprise</td></tr>
+        </table>
+        <button class="btn pri" style="margin-top:16px" onclick="startExam()">▶️ Démarrer l'examen (20 min)</button>
+        <p class="small muted" style="margin-top:8px">Conseil : traite aussi les <a href="cas.html">études de cas</a> pour t'entraîner au format de l'épreuve.</p>
+      </div>
+    </div>
+
+    <div id="examView" class="hidden"></div>
+    <div id="examResult" class="hidden"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+let ex=[],exIdx=0,answers={},timer=null,timeLeft=EXAM_BLUEPRINT.duree;
+function startExam(){
+  ex=EXAM_BLUEPRINT.questions.map(id=>QUESTION_BY_ID[id]).filter(Boolean);
+  exIdx=0;answers={};timeLeft=EXAM_BLUEPRINT.duree;
+  document.getElementById('introView').classList.add('hidden');
+  document.getElementById('examResult').classList.add('hidden');
+  document.getElementById('examView').classList.remove('hidden');
+  timer=setInterval(tick,1000);renderExQ();
+}
+function tick(){timeLeft--;const m=String(Math.floor(timeLeft/60)).padStart(2,'0'),s=String(timeLeft%60).padStart(2,'0');const t=document.getElementById('clock');if(t){t.textContent=m+':'+s;t.style.color=timeLeft<120?'var(--red)':'var(--txt)';}if(timeLeft<=0){finishExam();}}
+function renderExQ(){
+  const q=ex[exIdx];const prev=answers[q.id];
+  let optsHtml;
+  if(q.type==='num'){optsHtml=`<input id="numIn" type="number" value="${prev!=null?prev:''}" placeholder="Réponse chiffrée" style="max-width:260px">`;}
+  else{optsHtml=q.opts.map((o,i)=>`<button class="q-opt ${prev===i?'sel':''}" onclick="selOpt(${i})">${o}</button>`).join('');}
+  document.getElementById('examView').innerHTML=`
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><span class="tag t-${q.comp.toLowerCase()}">${q.comp}</span><span class="badge">${q.type==='num'?'Calcul':q.type==='vf'?'Vrai/Faux':'QCM'}</span><div class="sp"></div>⏱️ <span class="timer" id="clock">--:--</span></div>
+      <div class="progress-dots" style="margin-bottom:14px">${ex.map((x,i)=>`<span class="dot ${answers[x.id]!=null?'done':''} ${i===exIdx?'cur':''}"></span>`).join('')}</div>
+      <h2 style="font-size:18px;margin-bottom:14px">Q${exIdx+1}. ${q.q}</h2>
+      <div>${optsHtml}</div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" onclick="navEx(-1)" ${exIdx===0?'disabled':''}>← Précédent</button>
+        <div class="sp"></div>
+        ${exIdx<ex.length-1?`<button class="btn pri" onclick="navEx(1)">Suivant →</button>`:`<button class="btn pri" onclick="finishExam()">✅ Terminer l'examen</button>`}
+      </div>
+    </div>`;
+  tick();
+}
+function selOpt(i){answers[ex[exIdx].id]=i;renderExQ();}
+function navEx(d){const q=ex[exIdx];if(q.type==='num'){const v=document.getElementById('numIn').value;if(v!=='')answers[q.id]=parseFloat(v.replace(',','.'));}exIdx=Math.max(0,Math.min(ex.length-1,exIdx+d));renderExQ();}
+function finishExam(){
+  const q=ex[exIdx];if(q.type==='num'){const el=document.getElementById('numIn');if(el&&el.value!=='')answers[q.id]=parseFloat(el.value.replace(',','.'));}
+  clearInterval(timer);
+  let correct=0;const byComp={C5:[0,0],C6:[0,0],C7:[0,0],C8:[0,0],C9:[0,0]};
+  ex.forEach(q=>{
+    const a=answers[q.id];let ok=false;
+    if(q.type==='num')ok=(a!=null&&Math.abs(a-q.answer)<=(q.tol||0));
+    else ok=(a===q.answer);
+    byComp[q.comp][1]++;if(ok){correct++;byComp[q.comp][0]++;}
+    recordAnswer(q.comp,ok,q.notion);
+  });
+  const note=Math.round(20*correct/ex.length*10)/10;
+  const passed=note>=EXAM_BLUEPRINT.seuil;
+  S.examScores=S.examScores||[];S.examScores.push({date:Date.now(),note:note,correct:correct,total:ex.length});
+  addXP(correct*5+(passed?40:0));save();checkBadges();
+  document.getElementById('examView').classList.add('hidden');
+  const v=document.getElementById('examResult');v.classList.remove('hidden');v.scrollIntoView();
+  const reco=["C5","C6","C7","C8","C9"].filter(c=>byComp[c][1]&&byComp[c][0]/byComp[c][1]<0.5);
+  v.innerHTML=`<div class="card center">
+      <div class="bigscore" style="color:${passed?'var(--green)':'var(--red)'}">${note}/20</div>
+      <p style="font-size:19px;font-weight:800;margin:4px 0">${passed?'🎉 Niveau certification atteint !':'📚 Pas encore le seuil (12/20)'}</p>
+      <p class="muted">${correct}/${ex.length} bonnes réponses · seuil ${EXAM_BLUEPRINT.seuil}/20</p>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="sec" style="margin-top:0">📊 Notation par compétence</h2>
+      ${["C5","C6","C7","C8","C9"].map(c=>{const[g,t]=byComp[c];const p=t?Math.round(100*g/t):0;return `<div style="margin-bottom:12px"><div class="row" style="margin-bottom:4px"><span class="tag t-${c.toLowerCase()}">${c}</span> <b>${compName(c)}</b><div class="sp"></div><b style="color:${compColor(c)}">${g}/${t}</b></div><div class="bar"><i style="width:${p}%;background:${compColor(c)}"></i></div></div>`;}).join('')}
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="sec" style="margin-top:0">🎯 Recommandations personnalisées</h2>
+      ${reco.length?`<p>Concentre tes révisions sur : ${reco.map(c=>`<b style="color:${compColor(c)}">${c} (${compName(c)})</b>`).join(', ')}.</p>
+      <div class="row" style="margin-top:8px">${reco.map(c=>`<a class="btn" href="quiz.html?comp=${c}">S'entraîner ${c}</a>`).join('')}</div>`:`<p>Solide sur l'ensemble des compétences 👏 Continue avec les <a href="cas.html">études de cas</a> pour ancrer le raisonnement.</p>`}
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="sec" style="margin-top:0">📝 Correction détaillée</h2>
+      ${ex.map((q,i)=>{const a=answers[q.id];let ok=q.type==='num'?(a!=null&&Math.abs(a-q.answer)<=(q.tol||0)):(a===q.answer);const given=q.type==='num'?(a!=null?fmt(a,Number.isInteger(a)?0:1):'(vide)'):(a!=null?q.opts[a]:'(vide)');const corr=q.type==='num'?fmt(q.answer,Number.isInteger(q.answer)?0:1):q.opts[q.answer];return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row"><span class="tag t-${q.comp.toLowerCase()}">${q.comp}</span> <b class="small">Q${i+1}. ${q.q}</b><div class="sp"></div>${ok?'<span style="color:var(--green)">✅</span>':'<span style="color:var(--red)">❌</span>'}</div><p class="small" style="margin-top:6px">Ta réponse : <b>${given}</b>${ok?'':` · Bonne réponse : <b style="color:var(--green)">${corr}</b>`}</p><div class="explain" style="margin-top:6px">${q.explain}</div></div>`;}).join('')}
+    </div>
+    <div class="row" style="margin-top:16px;justify-content:center"><button class="btn pri" onclick="location.reload()">↺ Repasser l'examen</button><a class="btn" href="dashboard.html">📊 Tableau de bord</a></div>`;
+}
+initShell('examen');
+</script>
+</body>
+</html>
