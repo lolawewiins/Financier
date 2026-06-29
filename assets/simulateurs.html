@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Simulateurs</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Simulateurs</h1><p>Deux moteurs interactifs : choix du financement (C6) et valorisation multi-méthodes (C9).</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+    <div class="row" style="margin-bottom:16px">
+      <span class="pill on" data-t="fin" onclick="tab('fin')">💶 Choix du financement</span>
+      <span class="pill" data-t="val" onclick="tab('val')">💎 Valorisation</span>
+    </div>
+
+    <!-- FINANCEMENT -->
+    <div id="finTab">
+      <div class="grid g2">
+        <div class="card">
+          <h2 class="sec" style="margin-top:0">Profil de l'entreprise</h2>
+          <div class="field"><label class="fld">Stade / âge</label><select id="f_age">
+            <option value="idea">Idée / avant activité (amorçage)</option>
+            <option value="early">Démarrage (0-2 ans)</option>
+            <option value="growth">Croissance (3-7 ans)</option>
+            <option value="mature">Mature / établie</option>
+            <option value="transmit">Transmission / cession</option>
+            <option value="distress">En difficulté</option>
+          </select></div>
+          <div class="field"><label class="fld">Chiffre d'affaires annuel (€)</label><input id="f_ca" type="number" value="500000"></div>
+          <div class="field"><label class="fld">Effectif</label><input id="f_eff" type="number" value="8"></div>
+          <div class="field"><label class="fld">Rentabilité</label><select id="f_renta">
+            <option value="loss">En perte (burn)</option>
+            <option value="break">À l'équilibre</option>
+            <option value="profit">Rentable & cash-flows stables</option>
+          </select></div>
+          <div class="field"><label class="fld">Innovation / scalabilité</label><select id="f_inno">
+            <option value="high">Forte (tech, R&D, SaaS)</option>
+            <option value="med">Moyenne</option>
+            <option value="low">Faible (activité traditionnelle)</option>
+          </select></div>
+          <div class="field"><label class="fld">Secteur</label><select id="f_sec">
+            <option>Numérique / SaaS</option><option>Industrie / biens et services</option>
+            <option>Médical / biotech</option><option>Commerce / consommation</option><option>Services</option>
+          </select></div>
+          <button class="btn pri" onclick="simFin()">🔍 Analyser le financement adapté</button>
+        </div>
+        <div class="card" id="finOut"><p class="muted">Renseigne le profil puis lance l'analyse. Les recommandations sont argumentées selon le cycle de vie, le risque et la rentabilité (logique C6).</p></div>
+      </div>
+    </div>
+
+    <!-- VALORISATION -->
+    <div id="valTab" class="hidden">
+      <div class="grid g2">
+        <div class="card">
+          <h2 class="sec" style="margin-top:0">Données financières</h2>
+          <div class="grid g2" style="gap:10px">
+            <div class="field"><label class="fld">Chiffre d'affaires (€)</label><input id="v_ca" type="number" value="4000000"></div>
+            <div class="field"><label class="fld">EBITDA / EBE (€)</label><input id="v_ebitda" type="number" value="800000"></div>
+            <div class="field"><label class="fld">EBIT / REX (€)</label><input id="v_ebit" type="number" value="600000"></div>
+            <div class="field"><label class="fld">Résultat net (€)</label><input id="v_rn" type="number" value="400000"></div>
+            <div class="field"><label class="fld">Free Cash Flow annuel (€)</label><input id="v_fcf" type="number" value="500000"></div>
+            <div class="field"><label class="fld">Croissance FCF (%/an)</label><input id="v_g" type="number" value="8"></div>
+            <div class="field"><label class="fld">WACC / CMPC (%)</label><input id="v_wacc" type="number" value="12"></div>
+            <div class="field"><label class="fld">Croissance perpétuelle (%)</label><input id="v_gp" type="number" value="2"></div>
+            <div class="field"><label class="fld">Actif Net Réévalué (€)</label><input id="v_anr" type="number" value="2500000"></div>
+            <div class="field"><label class="fld">Dette financière nette (€)</label><input id="v_dette" type="number" value="700000"></div>
+            <div class="field"><label class="fld">Multiple EBITDA (×)</label><input id="v_mult" type="number" value="9"></div>
+            <div class="field"><label class="fld">Capitaux engagés (€)</label><input id="v_ce" type="number" value="3000000"></div>
+          </div>
+          <button class="btn pri" onclick="simVal()">💎 Calculer & comparer</button>
+        </div>
+        <div class="card" id="valOut"><p class="muted">Saisis les données puis calcule. Le moteur applique les 4 approches du cours (patrimoniale, multiples, DCF, goodwill) + EVA et les compare.</p></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+function tab(t){document.querySelectorAll('[data-t]').forEach(p=>p.classList.toggle('on',p.dataset.t===t));document.getElementById('finTab').classList.toggle('hidden',t!=='fin');document.getElementById('valTab').classList.toggle('hidden',t!=='val');}
+
+function simFin(){
+  const age=document.getElementById('f_age').value,ca=+document.getElementById('f_ca').value,eff=+document.getElementById('f_eff').value,
+        renta=document.getElementById('f_renta').value,inno=document.getElementById('f_inno').value,sec=document.getElementById('f_sec').value;
+  const recos=[];
+  const add=(nom,niv,why)=>recos.push({nom,niv,why});
+  // logique selon stade
+  if(age==='idea'){
+    add('Love Money',5,"Apports des proches : première brique indispensable au stade idée, avant tout chiffre d'affaires.");
+    add('Aides publiques & Bpifrance (amorçage)',5,"Subventions et Fonds national d'amorçage : peu/pas dilutifs, crédibilisent le projet (effet d'entraînement).");
+    add('Business Angels',inno==='high'?5:3,"Interviennent au stade le plus précoce ; apportent smart money. D'autant plus pertinents que l'innovation est forte.");
+    add('Crowdfunding',inno==='low'?4:3,"Finance et teste le marché — efficace pour un produit grand public.");
+    add('Dette bancaire',1,"Inadaptée : pas de garanties ni de cash-flows, les banques refusent au stade idée.");
+  }else if(age==='early'){
+    add('Capital-amorçage / création',renta==='loss'?5:4,"Capitaux propres pour financer démarrage et premières dépenses (échec encore élevé 30-50%).");
+    add('Business Angels + Bpifrance',inno==='high'?5:4,"Co-investissement BA/public : finance la croissance sans pression de remboursement.");
+    add('Aides publiques',4,"Réduisent le besoin de fonds propres ; à empiler avant la 1ʳᵉ vraie levée.");
+    add('Dette bancaire',renta==='profit'?3:1,renta==='profit'?"Possible si déjà rentable, en complément.":"Risquée : burn rate élevé, risque d'effet de massue.");
+  }else if(age==='growth'){
+    add('Capital-développement (VC)',inno==='high'?5:4,"Finance R&D, nouveaux marchés, montée en charge — cœur du capital-développement (29,8% des montants).");
+    add('Dette bancaire / Bpifrance',renta!=='loss'?4:2,renta!=='loss'?"Si l'EBE couvre les frais financiers (>5), la dette crée un effet de levier positif.":"À limiter tant que la rentabilité économique est négative.");
+    add('Crowdfunding equity',inno==='high'?3:2,"Possible mais attention à l'actionnariat dispersé.");
+  }else if(age==='mature'){
+    add('Autofinancement (CAF)',renta==='profit'?5:3,"Préserve l'indépendance ; finance la croissance par les profits réinvestis.");
+    add('Dette bancaire',renta==='profit'?5:3,"Effet de levier positif si rentabilité économique > coût de la dette. Ratios visés : dette/FP<1, EBE/FF>5, DLT/EBE<3.");
+    add('Capital-développement',4,"Pour accélérer un changement d'échelle sans saturer l'endettement.");
+  }else if(age==='transmit'){
+    add('Capital-transmission (LBO)',renta==='profit'?5:2,renta==='profit'?"Cash-flows stables → rachat via holding endettée, effet de levier maximisé. Prix ≈ 9× EBITDA.":"LBO risqué sans cash-flows prévisibles.");
+    add("Dette d'acquisition",renta==='profit'?4:1,"Structure le levier financier de l'opération.");
+    add('Repreneur + Bpifrance (garantie)',4,"La garantie publique débloque le financement bancaire de la reprise.");
+  }else if(age==='distress'){
+    add('Capital-retournement',5,"Dédié au redressement d'une entreprise en difficulté.");
+    add('Rééchelonnement de dette',4,"Restaurer le FR et la couverture des frais financiers (EBE/FF).");
+    add('Aides publiques / Bpifrance',4,"Soutien aux entreprises en difficulté (Bpifrance interlocuteur majeur).");
+    add('Nouvelle dette bancaire',1,"Quasi impossible : ratios dégradés, banques réticentes.");
+  }
+  recos.sort((a,b)=>b.niv-a.niv);
+  const star=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+  document.getElementById('finOut').innerHTML=`<h2 class="sec" style="margin-top:0">💶 Recommandations de financement</h2>
+    <p class="small muted">Profil : ${age} · CA ${eur(ca)} · ${eff} salariés · ${renta} · innovation ${inno} · ${sec}</p>
+    ${recos.map(r=>`<div class="card" style="margin-top:10px;padding:13px"><div class="row"><b>${r.nom}</b><div class="sp"></div><span style="color:${r.niv>=4?'var(--green)':r.niv>=2?'var(--gold)':'var(--red)'};font-size:13px">${star(r.niv)}</span></div><p class="small" style="margin-top:5px">${r.why}</p></div>`).join('')}
+    <div class="callout tip" style="margin-top:12px"><b>Règle C6 :</b> le bon financement dépend du <b>cycle de vie</b>, de la <b>rentabilité/risque</b> et de la <b>stratégie</b>. Equity pour le risque/innovation ; dette quand la rentabilité économique dépasse le coût de la dette.</div>`;
+  addXP(6);toast("+6 XP — simulation de financement","💶");
+}
+
+function simVal(){
+  const g=id=>+document.getElementById(id).value;
+  const ca=g('v_ca'),ebitda=g('v_ebitda'),ebit=g('v_ebit'),rn=g('v_rn'),fcf=g('v_fcf'),
+        gr=g('v_g')/100,wacc=g('v_wacc')/100,gp=g('v_gp')/100,anr=g('v_anr'),dette=g('v_dette'),mult=g('v_mult'),ce=g('v_ce');
+  // Patrimoniale
+  const vPat=anr;
+  // Multiples (valeur d'entreprise -> fonds propres)
+  const evMult=mult*ebitda, vMultEq=evMult-dette;
+  // DCF 5 ans + valeur terminale (Gordon)
+  let dcf=0,f=fcf;const flows=[];
+  for(let t=1;t<=5;t++){f=fcf*Math.pow(1+gr,t);const disc=f/Math.pow(1+wacc,t);dcf+=disc;flows.push({t,f,disc});}
+  const vt=(f*(1+gp))/(wacc-gp);const vtDisc=vt/Math.pow(1+wacc,5);
+  const evDcf=dcf+vtDisc, vDcfEq=evDcf-dette;
+  // EVA & goodwill
+  const nopat=ebit*0.75; // approx après IS 25%
+  const eva=nopat-(ce*wacc);
+  const roce=ce?nopat/ce*100:0;
+  const goodwill=vDcfEq-anr; // valeur de rendement (DCF) - ANR
+  const vals=[{n:'Patrimoniale (ANR)',v:vPat,c:'var(--c5)'},{n:'Multiples ('+mult+'× EBITDA)',v:vMultEq,c:'var(--c7)'},{n:'DCF (flux actualisés)',v:vDcfEq,c:'var(--c9)'}];
+  const arr=vals.map(x=>x.v);const min=Math.min(...arr),max=Math.max(...arr),avg=arr.reduce((a,b)=>a+b,0)/arr.length;
+  const ecart=max>0?Math.round(100*(max-min)/max):0;
+  document.getElementById('valOut').innerHTML=`<h2 class="sec" style="margin-top:0">💎 Valorisation comparée (fonds propres)</h2>
+    ${vals.map(x=>`<div style="margin-bottom:12px"><div class="row" style="margin-bottom:4px"><b>${x.n}</b><div class="sp"></div><b style="color:${x.c}">${eur(Math.round(x.v))}</b></div><div class="bar"><i style="width:${max>0?Math.max(2,100*x.v/max):0}%;background:${x.c}"></i></div></div>`).join('')}
+    <div class="callout tip"><b>Fourchette :</b> de ${eur(Math.round(min))} à ${eur(Math.round(max))} · moyenne ${eur(Math.round(avg))} · écart ${ecart}%.</div>
+    <h2 class="sec">🌟 Goodwill & création de valeur</h2>
+    <table class="cmp">
+      <tr><td>NOPAT (REX × 0,75)</td><td><b>${eur(Math.round(nopat))}</b></td></tr>
+      <tr><td>ROCE = NOPAT / Capitaux engagés</td><td><b>${pct(roce)}</b></td></tr>
+      <tr><td>EVA = NOPAT − (CE × CMPC)</td><td><b style="color:${eva>=0?'var(--green)':'var(--red)'}">${eur(Math.round(eva))}</b></td></tr>
+      <tr><td>Goodwill = Valeur de rendement (DCF) − ANR</td><td><b>${eur(Math.round(goodwill))}</b></td></tr>
+    </table>
+    <div class="callout ${roce*1>wacc*100?'tip':'warn'}" style="margin-top:10px"><b>${roce>wacc*100?'✅ Création de valeur :':'⚠️ Destruction de valeur :'}</b> ROCE ${pct(roce)} ${roce>wacc*100?'>':'<'} CMPC ${pct(wacc*100)}. ${roce>wacc*100?"L'entreprise rémunère ses financeurs au-delà de leurs attentes (EVA positive).":'Le rendement économique ne couvre pas le coût du capital.'}</div>
+    <div class="explain"><b>Pourquoi les valeurs diffèrent ?</b> La patrimoniale (ANR) ignore la rentabilité future → souvent la plus basse. Les multiples reflètent le marché à l'instant T. Le DCF capte le potentiel futur mais dépend fortement du CMPC et de la valeur terminale (ici ${pct(100*vtDisc/evDcf)} de la valeur d'entreprise DCF). <b>Méthode la plus pertinente :</b> ${ebitda>0&&fcf>0?"pour une entreprise rentable, croiser multiples et DCF ; l'ANR sert de plancher.":"en l'absence de cash-flows positifs, privilégier multiples/comparables (ANR peu fiable)."}</div>`;
+  addXP(8);toast("+8 XP — valorisation calculée","💎");
+}
+initShell('simulateurs');
+</script>
+</body>
+</html>

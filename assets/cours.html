@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Comprendre</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+<div class="mob-burger" onclick="document.querySelector('.side').classList.toggle('open')">☰</div>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="dashboard.html"><div class="logo">F</div><div><b>FinPilot</b><span>Bloc 2 · Stratégie financière</span></div></a>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><button class="themebtn" onclick="toggleTheme()"><span id="themeIcon">☀️</span> <span id="themeLbl">Mode clair</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Comprendre</h1><p>Chaque notion expliquée à 4 niveaux — du débutant au professionnel. Toujours le « pourquoi » avant le « comment ».</p></div>
+      <div class="xpchip" id="xpchip"></div>
+    </div>
+
+    <!-- LISTE -->
+    <div id="listView">
+      <div class="row" style="margin-bottom:16px">
+        <span class="pill on" data-f="ALL" onclick="setFilter('ALL')">Toutes</span>
+        <span class="pill" data-f="C5" onclick="setFilter('C5')">C5 · Besoins</span>
+        <span class="pill" data-f="C6" onclick="setFilter('C6')">C6 · Financement</span>
+        <span class="pill" data-f="C7" onclick="setFilter('C7')">C7 · Gestion</span>
+        <span class="pill" data-f="C8" onclick="setFilter('C8')">C8 · Performance</span>
+        <span class="pill" data-f="C9" onclick="setFilter('C9')">C9 · États financiers</span>
+        <div class="sp"></div>
+        <input id="search" placeholder="Rechercher une notion…" style="max-width:240px" oninput="renderList()">
+      </div>
+      <div id="grid"></div>
+    </div>
+
+    <!-- DÉTAIL -->
+    <div id="detailView" class="hidden"></div>
+  </main>
+</div>
+<script src="js/data.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/profiles.js"></script>
+<script src="js/app.js"></script>
+<script>
+let FILTER='ALL';
+function setFilter(f){FILTER=f;document.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p.dataset.f===f));renderList();}
+
+function renderList(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const groups={};
+  NOTIONS.filter(n=>(FILTER==='ALL'||n.comp===FILTER)&&(!q||(n.title+n.short).toLowerCase().includes(q)))
+    .forEach(n=>{(groups[n.comp]=groups[n.comp]||[]).push(n);});
+  let html='';
+  ["C5","C6","C7","C8","C9"].forEach(c=>{
+    if(!groups[c])return;
+    html+=`<h2 class="sec"><span class="tag t-${c.toLowerCase()}">${c}</span> ${COMPETENCES[c].nom}</h2>`;
+    html+=`<p class="small muted" style="margin:-6px 0 12px">${COMPETENCES[c].court} · ${COMPETENCES[c].epreuve}</p>`;
+    html+=`<div class="grid g3">`+groups[c].map(n=>{
+      const seen=S.seen[n.id];
+      return `<div class="card notion-card" onclick="openNotion('${n.id}')">
+        <div class="row"><div style="font-size:24px">${n.icon}</div><div class="sp"></div>${seen?'<span class="badge" style="border-color:var(--green);color:var(--green)">✓ vu</span>':''}</div>
+        <b style="display:block;margin:8px 0 4px">${n.title}</b>
+        <span class="small muted">${n.short}</span>
+      </div>`;
+    }).join('')+`</div>`;
+  });
+  document.getElementById('grid').innerHTML=html||`<p class="muted">Aucune notion trouvée.</p>`;
+}
+
+let curN=null,curLvl=0;
+function openNotion(id){
+  if(!NOTION_BY_ID[id])return;
+  curN=NOTION_BY_ID[id];curLvl=0;
+  if(!S.seen[id]){S.seen[id]=true;addXP(8);toast("+8 XP — notion ouverte",curN.icon);}
+  save();
+  location.hash=id;
+  document.getElementById('listView').classList.add('hidden');
+  const v=document.getElementById('detailView');v.classList.remove('hidden');
+  renderDetail();window.scrollTo(0,0);
+}
+function renderDetail(){
+  const n=curN,m=n.meta;
+  const deps=(n.deps||[]).map(d=>NOTION_BY_ID[d]).filter(Boolean);
+  document.getElementById('detailView').innerHTML=`
+    <button class="btn ghost" onclick="closeNotion()">← Toutes les notions</button>
+    <div class="card" style="margin-top:14px">
+      <div class="row"><span class="tag t-${n.comp.toLowerCase()}">${n.comp} · ${compName(n.comp)}</span></div>
+      <h1 style="font-size:24px;margin:10px 0 4px">${n.icon} ${n.title}</h1>
+      <p class="muted">${n.short}</p>
+      ${m.formula?`<div class="content-box"><div class="formula">📐 ${m.formula}</div></div>`:''}
+
+      <div class="lvltabs">${LEVEL_LABELS.map((l,i)=>`<div class="lvltab ${i===curLvl?'on':''}" onclick="setLvl(${i})"><b>${l.n}</b><small>${l.d}</small></div>`).join('')}</div>
+      <div class="content-box" id="lvlContent">${n.levels[curLvl+1]||'<p class="muted">—</p>'}</div>
+
+      <div style="margin-top:18px">
+        <h2 class="sec" style="font-size:15px">🧭 Le « pourquoi » avant le « comment »</h2>
+        <div class="metabox">
+          ${m.why?`<div class="mb"><h4>Pourquoi cette notion existe</h4><p class="small">${m.why}</p></div>`:''}
+          ${m.when?`<div class="mb"><h4>Quand l'utiliser</h4><p class="small">${m.when}</p></div>`:''}
+          ${m.dontuse?`<div class="mb"><h4>Quand NE PAS l'utiliser</h4><p class="small">${m.dontuse}</p></div>`:''}
+          ${m.hyp&&m.hyp.length?`<div class="mb"><h4>Hypothèses implicites</h4><ul class="small">${m.hyp.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+          ${m.pros&&m.pros.length?`<div class="mb"><h4>✅ Avantages</h4><ul class="small">${m.pros.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+          ${m.cons&&m.cons.length?`<div class="mb"><h4>⚠️ Limites</h4><ul class="small">${m.cons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+          ${m.errors&&m.errors.length?`<div class="mb"><h4>❌ Erreurs classiques / pièges</h4><ul class="small">${m.errors.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+        </div>
+        ${m.source?`<div class="callout tip"><b>📎 Source du cours :</b> ${m.source}</div>`:''}
+      </div>
+
+      ${deps.length?`<div style="margin-top:16px"><h2 class="sec" style="font-size:15px">🔗 Notions liées (dépendances)</h2><div class="row">${deps.map(d=>`<span class="btn ghost" style="cursor:pointer" onclick="openNotion('${d.id}')">${d.icon} ${d.title}</span>`).join('')}</div></div>`:''}
+
+      <div class="row" style="margin-top:20px">
+        <a class="btn pri" href="quiz.html?comp=${n.comp}">✅ Me tester sur ${n.comp}</a>
+        <button class="btn" onclick="closeNotion()">Continuer</button>
+      </div>
+    </div>`;
+}
+function setLvl(i){curLvl=i;renderDetail();}
+function closeNotion(){history.replaceState(null,'',location.pathname);document.getElementById('detailView').classList.add('hidden');document.getElementById('listView').classList.remove('hidden');renderList();}
+
+initShell('cours');renderList();
+if(location.hash){const id=location.hash.slice(1);if(NOTION_BY_ID[id])openNotion(id);}
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinPilot — Qui révise ?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:linear-gradient(135deg,#5b6ef5 0%,#4f8fd6 55%,#62a0d8 100%);color:#11192b}
+.card{background:#fff;border-radius:28px;box-shadow:0 30px 80px rgba(20,30,80,.25);
+  padding:42px 40px 30px;width:100%;max-width:560px;text-align:center}
+.logo{width:74px;height:74px;border-radius:20px;margin:0 auto 22px;
+  background:linear-gradient(135deg,#5b6ef5,#3fd0c9);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:22px;letter-spacing:.5px;box-shadow:0 10px 24px rgba(80,110,240,.35)}
+h1{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.sub{color:#5b6678;margin:10px auto 26px;max-width:420px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,1fr)}h1{font-size:25px}}
+.slot{background:#f6f7fb;border:1px solid #eef0f6;border-radius:18px;padding:20px 12px;cursor:pointer;
+  transition:.15s;display:flex;flex-direction:column;align-items:center;gap:10px}
+.slot:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(30,40,90,.12);border-color:#dfe3ee}
+.av{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:28px}
+.av.new{background:#e7eaf2;color:#9aa3b5;font-size:34px;font-weight:400}
+.slot b{font-size:15px}
+.slot small{color:#8893a7;font-size:12.5px;display:flex;align-items:center;gap:4px}
+.manage{display:inline-block;margin:24px 0 4px;color:#5b6678;font-size:14px;text-decoration:underline;cursor:pointer}
+.foot{color:#9aa3b5;font-size:13px;margin-top:14px}
+.del{color:#e05260;font-size:12px;cursor:pointer;text-decoration:underline}
+/* overlay */
+.ov{position:fixed;inset:0;background:rgba(20,30,60,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.ov.show{display:flex}
+.modal{background:#fff;border-radius:22px;padding:30px 28px;width:100%;max-width:380px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal .av{margin:0 auto 14px}
+.modal h2{font-size:21px;font-weight:800;margin-bottom:6px}
+.modal p{color:#6b7689;font-size:13.5px;margin-bottom:18px}
+.fld{display:block;text-align:left;font-size:12.5px;font-weight:700;color:#46536b;margin:12px 0 5px}
+input{width:100%;padding:12px 14px;border:1.5px solid #e2e6f0;border-radius:12px;font-size:15px;font-family:inherit;outline:none}
+input:focus{border-color:#5b6ef5}
+.btn{width:100%;margin-top:18px;padding:13px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;
+  background:linear-gradient(135deg,#5b6ef5,#3fd0c9);color:#fff}
+.btn:hover{filter:brightness(1.05)}
+.btn.sec{background:#f1f3f8;color:#46536b;margin-top:8px}
+.err{color:#e05260;font-size:13px;min-height:18px;margin-top:8px;font-weight:600}
+.pininfo{font-size:11.5px;color:#9aa3b5;text-align:left;margin-top:5px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">GRF</div>
+  <h1>Qui révise ?</h1>
+  <p class="sub">Choisis ton profil. Ta progression est privée et protégée par un code.</p>
+  <div class="grid" id="grid"></div>
+  <span class="manage" id="manageBtn" onclick="toggleManage()">Gérer les profils</span>
+  <p class="foot">🔐 Tout reste sur cet appareil — rien n'est envoyé en ligne.</p>
+</div>
+
+<!-- overlay code -->
+<div class="ov" id="ovCode">
+  <div class="modal">
+    <div class="av" id="codeAv"></div>
+    <h2 id="codeName"></h2>
+    <p>Entre ton code pour continuer</p>
+    <input id="codeIn" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter')doUnlock()">
+    <div class="err" id="codeErr"></div>
+    <button class="btn" onclick="doUnlock()">Entrer</button>
+    <button class="btn sec" onclick="closeOv()">Annuler</button>
+  </div>
+</div>
+
+<!-- overlay création -->
+<div class="ov" id="ovNew">
+  <div class="modal">
+    <div class="av new">+</div>
+    <h2>Nouveau profil</h2>
+    <p>Crée ton espace de révision personnel</p>
+    <label class="fld">Prénom / nom du profil</label>
+    <input id="newName" type="text" placeholder="Ex : Lola" maxlength="20">
+    <label class="fld">Choisis un code</label>
+    <input id="newCode" type="password" inputmode="numeric" placeholder="4 à 8 chiffres">
+    <div class="pininfo">Entre 4 et 8 chiffres. Retiens-le bien : il protège ta progression.</div>
+    <label class="fld">Confirme le code</label>
+    <input id="newCode2" type="password" inputmode="numeric" placeholder="Répète le code" onkeydown="if(event.key==='Enter')doCreate()">
+    <div class="err" id="newErr"></div>
+    <button class="btn" onclick="doCreate()">Créer mon profil</button>
+    <button class="btn sec" onclick="closeOv()">Annuler</button>
+  </div>
+</div>
+
+<script src="assets/js/profiles.js"></script>
+<script>
+let manage=false,pendingId=null;
+function render(){
+  const ps=getProfiles();
+  let newCount=Math.min(MAX_PROFILES-ps.length, ps.length<3?3-ps.length:1);
+  if(ps.length>=MAX_PROFILES)newCount=0;
+  let html=ps.map(p=>{
+    const ini=(p.name||"?").slice(0,1).toUpperCase();
+    return `<div class="slot" onclick="${manage?`askDelete('${p.id}')`:`openCode('${p.id}')`}">
+      <div class="av" style="background:${p.color}">${ini}</div>
+      <b>${p.name}</b>
+      ${manage?`<small class="del">🗑 Supprimer</small>`:`<small>🔒 protégé</small>`}
+    </div>`;
+  }).join('');
+  for(let i=0;i<newCount;i++){
+    html+=`<div class="slot" onclick="openNew()"><div class="av new">+</div><b>Nouveau profil</b><small>Crée le tien</small></div>`;
+  }
+  document.getElementById('grid').innerHTML=html;
+  document.getElementById('manageBtn').textContent=manage?"Terminé":"Gérer les profils";
+}
+function toggleManage(){manage=!manage;render();}
+
+function openCode(id){
+  pendingId=id;const p=getProfiles().find(x=>x.id===id);
+  document.getElementById('codeName').textContent=p.name;
+  const av=document.getElementById('codeAv');av.style.background=p.color;av.textContent=(p.name||"?").slice(0,1).toUpperCase();
+  document.getElementById('codeIn').value='';document.getElementById('codeErr').textContent='';
+  document.getElementById('ovCode').classList.add('show');setTimeout(()=>document.getElementById('codeIn').focus(),60);
+}
+function doUnlock(){
+  const code=document.getElementById('codeIn').value;
+  if(verifyCode(pendingId,code)){setActive(pendingId);location.href="assets/dashboard.html";}
+  else{document.getElementById('codeErr').textContent="Code incorrect.";document.getElementById('codeIn').value='';}
+}
+function openNew(){
+  ['newName','newCode','newCode2'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('newErr').textContent='';
+  document.getElementById('ovNew').classList.add('show');setTimeout(()=>document.getElementById('newName').focus(),60);
+}
+function doCreate(){
+  const name=document.getElementById('newName').value,c1=document.getElementById('newCode').value,c2=document.getElementById('newCode2').value;
+  if(c1!==c2){document.getElementById('newErr').textContent="Les deux codes ne correspondent pas.";return;}
+  const r=createProfile(name,c1);
+  if(r.error){document.getElementById('newErr').textContent=r.error;return;}
+  setActive(r.profile.id);location.href="assets/dashboard.html";
+}
+function askDelete(id){
+  const p=getProfiles().find(x=>x.id===id);
+  const code=prompt(`Pour supprimer le profil « ${p.name} » et toute sa progression, entre son code :`);
+  if(code===null)return;
+  if(!verifyCode(id,code)){alert("Code incorrect — suppression annulée.");return;}
+  if(confirm(`Supprimer définitivement « ${p.name} » ?`)){deleteProfile(id);render();}
+}
+function closeOv(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeOv();}));
+render();
+</script>
+</body>
+</html>
